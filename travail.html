@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Calculateur de charge</title>
+<style>
+:root{
+--green:#1f9d55;
+--orange:#f59e0b;
+--red:#dc2626;
+--gray:#e5e7eb;
+--dark:#111827;
+--primary:#2563eb;
+--bg:#f8fafc;
+}
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji";
+background:var(--bg);
+color:var(--dark);
+line-height:1.5;
+padding:24px;
+}
+.container{
+max-width:900px;
+margin:0 auto;
+background:#fff;
+border:1px solid var(--gray);
+border-radius:12px;
+padding:24px;
+box-shadow:0 8px 24px rgba(0,0,0,0.06);
+}
+h1{
+font-size:24px;
+margin:0 0 16px 0;
+}
+.grid{
+display:grid;
+grid-template-columns:1fr;
+gap:20px;
+}
+@media (min-width:768px){
+.grid{
+grid-template-columns:1fr 1fr;
+}
+}
+.field{
+display:flex;
+flex-direction:column;
+gap:8px;
+}
+label{
+font-weight:600;
+}
+input[type="number"], select{
+width:100%;
+padding:10px 12px;
+border:1px solid var(--gray);
+border-radius:8px;
+font-size:16px;
+background:#fff;
+}
+.slider-wrap{
+display:flex;
+align-items:center;
+gap:16px;
+}
+input[type="range"]{
+width:100%;
+-webkit-appearance:none;
+appearance:none;
+height:6px;
+background:linear-gradient(90deg,#d1fae5 0%, #d1fae5 40%, #ffedd5 40%, #ffedd5 85%, #fee2e2 85%, #fee2e2 100%);
+border-radius:999px;
+outline:none;
+}
+input[type="range"]::-webkit-slider-thumb{
+-webkit-appearance:none;
+appearance:none;
+width:22px; height:22px;
+background:#fff;
+border:2px solid var(--primary);
+border-radius:50%;
+box-shadow:0 2px 6px rgba(0,0,0,0.15);
+cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+width:22px; height:22px;
+background:#fff;
+border:2px solid var(--primary);
+border-radius:50%;
+box-shadow:0 2px 6px rgba(0,0,0,0.15);
+cursor:pointer;
+}
+.badge{
+min-width:80px;
+text-align:center;
+padding:8px 12px;
+border-radius:10px;
+font-weight:700;
+font-size:18px;
+border:1px solid var(--gray);
+background:#fff;
+}
+.badge.green{ color:var(--green); border-color:#a7f3d0; background:#ecfdf5; }
+.badge.orange{ color:var(--orange); border-color:#fed7aa; background:#fffbeb; }
+.badge.red{ color:var(--red); border-color:#fecaca; background:#fef2f2; }
+.results{
+margin-top:24px;
+display:grid;
+grid-template-columns:1fr;
+gap:16px;
+}
+.card{
+border:1px solid var(--gray);
+border-radius:12px;
+padding:16px;
+background:#fff;
+}
+.stat{
+display:flex;
+justify-content:space-between;
+padding:8px 0;
+border-bottom:1px dashed var(--gray);
+}
+.stat:last-child{ border-bottom:none; }
+.stat .label{ font-weight:600; }
+.stat .value{ font-variant-numeric:tabular-nums; }
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:12px;
+}
+th, td{
+border:1px solid var(--gray);
+padding:8px;
+text-align:center;
+}
+th{ background:#f3f4f6; }
+.footer{
+margin-top:24px;
+font-size:13px;
+color:#6b7280;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Calculateur de charge</h1>
+
+<div class="grid">
+<div class="field">
+<label for="rm">Premiere question: quelle est votre repetition maximale ?</label>
+<input id="rm" type="number" min="0" step="0.5" value="0" placeholder="Nombre a ecrire avec pour valeur 0" />
+</div>
+
+<div class="field">
+<label for="percent">Deuxieme question: a quel pourcentage de charge voulez vous travailler ?</label>
+<div class="slider-wrap">
+<input id="percent" type="range" min="40" max="100" step="5" value="70" />
+<div id="percentBadge" class="badge orange">70%</div>
+</div>
+</div>
+
+<div class="field">
+<label for="bar">Troisieme question: quel est le poids de la barre utilisee ?</label>
+<select id="bar">
+<option value="0">0 kg</option>
+<option value="2">2 kg</option>
+<option value="6">6 kg</option>
+<option value="8">8 kg</option>
+<option value="9">9 kg</option>
+<option value="11">11 kg</option>
+</select>
+</div>
+</div>
+
+<div class="results">
+<div id="summaryCard" class="card">
+<div class="stat">
+<div class="label">Charge cible (selon pourcentage)</div>
+<div id="targetValue" class="value">0.0 kg</div>
+</div>
+<div id="rowTotal" class="stat" style="display:none;">
+<div class="label">Charge totale soulevee</div>
+<div id="totalValue" class="value">0.0 kg</div>
+</div>
+<div id="rowBar" class="stat" style="display:none;">
+<div class="label">Poids de la barre</div>
+<div id="barValue" class="value">0.0 kg</div>
+</div>
+<div id="rowAdd" class="stat" style="display:none;">
+<div class="label">Charge a ajouter sur la barre</div>
+<div id="addValue" class="value">0.0 kg</div>
+</div>
+<div id="rowSide" class="stat" style="display:none;">
+<div class="label">Poids theorique de chaque cote</div>
+<div id="sideValue" class="value">0.0 kg</div>
+</div>
+</div>
+
+<div id="platesCard" class="card" style="display:none;">
+<strong>Tableau de repartition des disques a utiliser (par cote)</strong>
+<table>
+<thead>
+<tr>
+<th>Disque</th>
+<th>Nombre par cote</th>
+<th>Masse totale par cote</th>
+</tr>
+</thead>
+<tbody id="platesBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="footer">
+Astuce: la repartition est calculee pour chaque cote en utilisant des disques de 0.5, 1, 2, 2.5, 3, 5 et 10 kg.
+</div>
+</div>
+
+<script>
+const rmInput = document.getElementById('rm');
+const percentInput = document.getElementById('percent');
+const percentBadge = document.getElementById('percentBadge');
+const barSelect = document.getElementById('bar');
+
+const targetValue = document.getElementById('targetValue');
+const rowTotal = document.getElementById('rowTotal');
+const totalValue = document.getElementById('totalValue');
+const rowBar = document.getElementById('rowBar');
+const barValue = document.getElementById('barValue');
+const rowAdd = document.getElementById('rowAdd');
+const addValue = document.getElementById('addValue');
+const rowSide = document.getElementById('rowSide');
+const sideValue = document.getElementById('sideValue');
+
+const platesCard = document.getElementById('platesCard');
+const platesBody = document.getElementById('platesBody');
+
+const plateSizes = [10, 5, 3, 2.5, 2, 1, 0.5];
+
+function formatKg(x){
+return (Math.round(x * 10) / 10).toFixed(1) + ' kg';
+}
+
+function roundToHalf(x){
+return Math.round(x * 2) / 2;
+}
+
+function updateBadgeColor(p){
+percentBadge.textContent = p + '%';
+percentBadge.classList.remove('green','orange','red');
+if(p >= 40 && p <= 65){
+percentBadge.classList.add('green');
+}else if(p >= 70 && p <= 85){
+percentBadge.classList.add('orange');
+}else if(p >= 90 && p <= 100){
+percentBadge.classList.add('red');
+}else{
+// zones intermediaires (ex: 66, 67, 68, 69, 86, 87, 88, 89)
+// on garde la couleur precedente ou on applique orange par defaut
+percentBadge.classList.add('orange');
+}
+}
+
+function compute(){
+const rm = parseFloat(rmInput.value || '0');
+const percent = parseInt(percentInput.value, 10);
+const bar = parseFloat(barSelect.value);
+
+updateBadgeColor(percent);
+
+// charge cible calculee sur la RM
+let target = rm * (percent / 100);
+// arrondi a 0.5 kg pour faciliter la repartition des disques
+target = roundToHalf(target);
+if(target < 0) target = 0;
+
+targetValue.textContent = formatKg(target);
+
+// si barre = 0 kg: afficher uniquement "charge a soulever"
+if(bar === 0){
+rowTotal.style.display = 'none';
+rowBar.style.display = 'none';
+rowAdd.style.display = 'none';
+rowSide.style.display = 'none';
+platesCard.style.display = 'none';
+return;
+}
+
+// sinon: montrer total, barre, a ajouter, par cote et tableau
+rowTotal.style.display = 'flex';
+rowBar.style.display = 'flex';
+rowAdd.style.display = 'flex';
+rowSide.style.display = 'flex';
+
+totalValue.textContent = formatKg(target);
+barValue.textContent = formatKg(bar);
+
+let toAdd = target - bar;
+if(toAdd < 0) toAdd = 0;
+toAdd = roundToHalf(toAdd);
+addValue.textContent = formatKg(toAdd);
+
+let perSide = roundToHalf(toAdd / 2);
+sideValue.textContent = formatKg(perSide);
+
+// calcul de la repartition des disques par cote (glouton)
+const distribution = [];
+let remaining = perSide;
+
+plateSizes.forEach(w => {
+const count = Math.floor(remaining / w + 1e-9);
+if(count > 0){
+distribution.push({ weight: w, count, subtotal: count * w });
+remaining = roundToHalf(remaining - count * w);
+}
+});
+
+// vider puis remplir le tableau
+platesBody.innerHTML = '';
+if(distribution.length === 0){
+platesBody.innerHTML = '<tr><td colspan="3">Aucun disque requis</td></tr>';
+}else{
+distribution.forEach(item => {
+const tr = document.createElement('tr');
+tr.innerHTML = `
+<td>${item.weight} kg</td>
+<td>${item.count}</td>
+<td>${formatKg(item.subtotal)}</td>
+`;
+platesBody.appendChild(tr);
+});
+// ligne resume par cote
+const sumPerSide = distribution.reduce((s,i)=>s+i.subtotal,0);
+const trSum = document.createElement('tr');
+trSum.innerHTML = `
+<td><strong>Total par cote</strong></td>
+<td></td>
+<td><strong>${formatKg(sumPerSide)}</strong></td>
+`;
+platesBody.appendChild(trSum);
+}
+
+platesCard.style.display = 'block';
+}
+
+// events
+rmInput.addEventListener('input', compute);
+percentInput.addEventListener('input', compute);
+barSelect.addEventListener('change', compute);
+
+// init
+updateBadgeColor(parseInt(percentInput.value,10));
+compute();
+</script>
+</body>
+</html>
